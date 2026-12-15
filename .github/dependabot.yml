@@ -28,9 +28,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Only default-days: Dependabot rejects semver-*-days for this ecosystem.
     cooldown:
       default-days: 7
-      semver-major-days: 14
     groups:
       github-actions-minor-and-patch:
         patterns: ["*"]
