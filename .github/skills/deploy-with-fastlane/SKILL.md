@@ -7,7 +7,7 @@ description: >
   to production, wire up supply authentication, configure release signing, or
   understand and modify the Fastfile deploy lanes and the CI release flow. NOT for
   generating store screenshots — use the capture-store-screenshots skill — and NOT
-  the annual coin update itself — use the add-yearly-coins prompt.
+  the annual coin update itself — use the add-yearly-coins skill.
 ---
 
 # Deploy with Fastlane

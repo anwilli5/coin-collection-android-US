@@ -23,9 +23,9 @@ This is a Java-based Android app for tracking coin collections. It uses Gradle f
 
 - **Add a new coin collection**: Use the `add-coin-collection` skill — extends `CollectionInfo`, registers in `MainApplication`, adds resources and tests.
 - **Add coins to existing collections**: Use the `database-migration` skill — bump `DATABASE_VERSION`, update `onCollectionDatabaseUpgrade()`, update tests.
-- **Annual coin updates**: Use the `add-yearly-coins` prompt for the full workflow.
+- **Annual coin updates**: Use the `add-yearly-coins` skill for the full workflow.
 - **Run tests**: Use the `run-tests` skill for the right commands and output locations.
-- **Pre-release check**: Use the `release-checklist` prompt.
+- **Pre-release check**: Use the `release-checklist` skill.
 - **Debug screenshots**: Use the `capture-debug-screenshot` skill with Mobile MCP.
 - **Store screenshots**: Use the `capture-store-screenshots` skill for the Fastlane pipeline.
 
