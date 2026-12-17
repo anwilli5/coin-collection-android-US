@@ -31,6 +31,7 @@ generation.
 ./gradlew lintAndroidDebug                    # Lint
 ./gradlew checkAndroidDebugUnitTestCoverage   # Unit-test coverage report + floor check
 ./gradlew connectedAndroidDebugAndroidTest    # Instrumented tests (needs emulator/device)
+./gradlew pixel6TargetSdkAndroidDebugAndroidTest  # Instrumented tests on a Gradle-managed emulator (no setup)
 bundle exec ruby fastlane/test/fastfile_test.rb  # Fastfile deploy-lane tests
 python3 scripts/api-matrix/api_matrix.py upgrade --old <apk> --new <apk>  # Upgrade + screens across API levels
 python3 scripts/api-matrix/api_matrix.py instrumented                     # Instrumented tests across API levels
