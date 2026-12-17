@@ -126,6 +126,23 @@ behavior that can't be covered by Robolectric.
 
 **Report location:** `app/build/reports/androidTests/connected/`
 
+### Instrumented tests on a managed device (no emulator setup)
+
+The same suite on `pixel6TargetSdk`, a Gradle Managed Device defined in
+`app/build.gradle`: a Pixel 6 at `targetSdk` with a Google APIs image, the
+same screen size and kind of image as the CI emulator. Gradle downloads the system
+image on first use and boots and shuts down the emulator itself, so no AVD
+or running emulator is needed. Exclude `ScreenshotsUITest` as CI does:
+
+```bash
+./gradlew pixel6TargetSdkAndroidDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.spencerpages.ScreenshotsUITest
+```
+
+To test older API levels, use the `api-matrix-test` skill: managed devices
+don't support API 26 and below.
+
+**Report location:** `app/build/reports/androidTests/managedDevice/debug/flavors/android/pixel6TargetSdk/`
+
 ## When to Run Which Suite
 
 | Change type | Run |

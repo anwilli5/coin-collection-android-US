@@ -147,6 +147,27 @@ android {
                 includes = ['com.coincollection.*', 'com.spencerpages.*']
             }
         }
+        // Gradle Managed Device: an emulator Gradle downloads, creates, boots
+        // and shuts down itself, so the instrumented suite runs the same way
+        // for everyone with no AVD set up first. Run it with
+        // pixel6TargetSdkAndroidDebugAndroidTest. Pixel 6 matches the
+        // instrumented.yml CI emulator; smaller screens collapse "ifRoom"
+        // toolbar items into the overflow menu, where the tests can't find
+        // them. There is no minSdk device: managed devices don't support
+        // API 26 and below, so scripts/api-matrix covers the older levels.
+        managedDevices {
+            localDevices {
+                create('pixel6TargetSdk') {
+                    device = 'Pixel 6'
+                    sdkVersion = defaultConfig.targetSdk
+                    // A Google APIs image, as CI uses. Not an Automated Test
+                    // Device (aosp-atd) image: those lack the navigation-mode
+                    // overlays test_backGestureClosesKeyboardBeforeLeaveDialog
+                    // switches to gesture navigation with.
+                    systemImageSource = 'google'
+                }
+            }
+        }
     }
     sourceSets {
         // Unit-test fixtures, loaded with getResourceAsStream() so the tests
