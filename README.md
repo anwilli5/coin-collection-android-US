@@ -73,6 +73,7 @@ Supported U.S. coin sets include:
 - Peace Dollars
 - Presidential Dollars
 - Roosevelt Dimes
+- Semiquincentennials
 - Silver Dimes
 - Silver Half Dollars
 - Silver Quarters
