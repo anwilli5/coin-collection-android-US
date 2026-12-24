@@ -6,7 +6,7 @@
 
 <p align="center"><em>Keep track of the U.S. coins you have, and the ones you're missing</em></p>
 
-<p align="center">
+<p>
   <a href="https://github.com/anwilli5/coin-collection-android-US/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/anwilli5/coin-collection-android-US"></a>
   <a href="https://github.com/anwilli5/coin-collection-android-US/actions/workflows/gradle.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/anwilli5/coin-collection-android-US/gradle.yml?branch=main&amp;label=build"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
@@ -16,7 +16,7 @@ Coin Collection is a free, open-source Android app for collectors of U.S. coins.
 collection, from early half cents to modern quarters, then tap each coin as you find it. You can also record quantities,
 grades and notes for each coin. The app works offline and doesn't ask for internet access.
 
-<p align="center">
+<p>
   <img src="images/screenshots/small/main_screen.png" alt="Home screen with a list of collections" width="200">
   <img src="images/screenshots/small/lincoln_cents_screen.png" alt="Lincoln cents in the simple view" width="200">
   <img src="images/screenshots/small/presidential_dollars_screen.png" alt="Presidential dollars in the simple view" width="200">
