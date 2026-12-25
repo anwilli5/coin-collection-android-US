@@ -156,7 +156,9 @@ public class ExportImportHelper {
         } catch (IOException | CsvValidationException e) {
             Log.e(MainApplication.APP_NAME, "Failed to read " + inputFile.getAbsolutePath(), e);
             return mRes.getString(R.string.error_open_file_reading, inputFile.getAbsolutePath());
-        } catch (ImportFormatException | NumberFormatException | IndexOutOfBoundsException e) {
+        } catch (ImportFormatException e) {
+            return mRes.getString(R.string.error_importing, e.getUserMessage(mRes));
+        } catch (NumberFormatException | IndexOutOfBoundsException e) {
             return mRes.getString(R.string.error_importing, e.getMessage());
         }
 
@@ -187,7 +189,11 @@ public class ExportImportHelper {
                 Log.e(MainApplication.APP_NAME, "Failed to read " + inputFile.getAbsolutePath(), e);
                 collectionErrorMessages.add(mRes.getString(R.string.error_open_file_reading, inputFile.getAbsolutePath()));
                 continue;
-            } catch (ImportFormatException | NumberFormatException | IndexOutOfBoundsException e) {
+            } catch (ImportFormatException e) {
+                collectionErrorMessages.add(mRes.getString(R.string.error_reading_file,
+                        inputFile.getAbsolutePath() + " - " + e.getUserMessage(mRes)));
+                continue;
+            } catch (NumberFormatException | IndexOutOfBoundsException e) {
                 collectionErrorMessages.add(mRes.getString(R.string.error_reading_file,
                         inputFile.getAbsolutePath() + " - " + e.getMessage()));
                 continue;
@@ -337,7 +343,9 @@ public class ExportImportHelper {
             // All data has been parsed from CSV files so perform the DB steps to import
             return updateDatabaseFromImport(importDatabaseVersion, importedCollectionInfoList,
                     importedCollectionContents);
-        } catch (IOException | ImportFormatException | NumberFormatException
+        } catch (ImportFormatException e) {
+            return mRes.getString(R.string.error_importing, e.getUserMessage(mRes));
+        } catch (IOException | NumberFormatException
                  | IndexOutOfBoundsException | IllegalStateException e) {
             return mRes.getString(R.string.error_importing, e.getMessage());
         }
@@ -424,7 +432,6 @@ public class ExportImportHelper {
 
         // Note: names that match existing collections are allowed - importing intentionally
         // replaces the entire database, so the export/import round trip must keep working
-        Locale defaultLocale = Locale.getDefault();
         HashSet<String> importedNames = new HashSet<>();
         for (CollectionListInfo collectionListInfo : importedCollectionInfoList) {
             String name = collectionListInfo.getName();
@@ -437,7 +444,8 @@ public class ExportImportHelper {
             if (mDbAdapter.isReservedCollectionName(name)) {
                 return mRes.getString(R.string.error_import_collection_name_reserved, name);
             }
-            if (!importedNames.add(name.toLowerCase(defaultLocale))) {
+            // Not the device's locale: SQLite ignores the case of A-Z in every language
+            if (!importedNames.add(name.toLowerCase(Locale.ROOT))) {
                 return mRes.getString(R.string.error_import_collection_name_duplicate, name);
             }
         }
@@ -584,7 +592,9 @@ public class ExportImportHelper {
                         break;
                 }
             }
-        } catch (IOException | CsvValidationException | ImportFormatException
+        } catch (ImportFormatException e) {
+            return mRes.getString(R.string.error_importing, e.getUserMessage(mRes));
+        } catch (IOException | CsvValidationException
                  | NumberFormatException | IndexOutOfBoundsException e) {
             return mRes.getString(R.string.error_importing, e.getMessage());
         }

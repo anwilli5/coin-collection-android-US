@@ -462,8 +462,7 @@ public class CoinSlot implements Parcelable {
         try {
             return Integer.parseInt(in[index].trim());
         } catch (NumberFormatException e) {
-            throw new ImportFormatException("Invalid numeric coin value '" + in[index]
-                    + "' at position " + index, e);
+            throw new ImportFormatException(e, R.string.error_import_coin_value, in[index], index);
         }
     }
 
@@ -475,7 +474,7 @@ public class CoinSlot implements Parcelable {
      */
     public CoinSlot(String[] in, int coinIndex) throws ImportFormatException {
         if (in.length == 0) {
-            throw new ImportFormatException("Coin row is empty");
+            throw new ImportFormatException(R.string.error_import_coin_row_empty);
         }
         mIdentifier = isPresentInStringArray(in, 0) ? in[0] : "";
         mMint = isPresentInStringArray(in, 1) ? in[1] : "";
