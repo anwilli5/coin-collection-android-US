@@ -379,8 +379,8 @@ public class DatabaseAdapter {
         try (Cursor cursor = this.getAllCollectionNames()) {
             if (cursor.moveToFirst()) {
                 do {
-                    Locale defaultLocale = Locale.getDefault();
-                    if (cursor.getString(cursor.getColumnIndexOrThrow(COL_NAME)).toLowerCase(defaultLocale).equals(tableName.toLowerCase(defaultLocale))) {
+                    // Not the device's locale: SQLite ignores the case of A-Z in every language
+                    if (cursor.getString(cursor.getColumnIndexOrThrow(COL_NAME)).toLowerCase(Locale.ROOT).equals(tableName.toLowerCase(Locale.ROOT))) {
                         return R.string.collection_name_exists;
                     }
 

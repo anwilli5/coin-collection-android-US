@@ -28,6 +28,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
@@ -36,6 +37,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import com.spencerpages.BaseTestCase;
 import com.spencerpages.MainApplication;
+import com.spencerpages.R;
 import com.spencerpages.collections.LincolnCents;
 import com.spencerpages.collections.WalkingLibertyHalfDollars;
 
@@ -47,6 +49,7 @@ import org.robolectric.RobolectricTestRunner;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Locale;
 
 /**
  * Tests that the data layer reports failures instead of hiding them, and copes with values
@@ -185,5 +188,42 @@ public class DataLayerRobustnessTests extends BaseTestCase {
         WalkingLibertyHalfDollars series = new WalkingLibertyHalfDollars();
         assertEquals(series.getStartYear(), info.getStartYear());
         assertEquals(series.getStopYear(), info.getEndYear());
+    }
+
+    /**
+     * SQLite ignores the case of A-Z in table names whatever the device's language, so the
+     * duplicate name check must too. Turkish lowercases "I" to a dotless "ı", which made
+     * "PENNIES" and "Pennies" look like different names
+     */
+    @Test
+    public void test_duplicateNameCheckIgnoresDeviceLanguage() {
+        createCollection();
+        String upperCaseName = COLLECTION_NAME.toUpperCase(Locale.ROOT);
+        int typeIndex = MainApplication.getIndexFromCollectionNameStr(LincolnCents.COLLECTION_TYPE);
+        CollectionListInfo info = new CollectionListInfo(upperCaseName, 0, 0,
+                typeIndex, CollectionPage.SIMPLE_DISPLAY, 1909, 1911, "0", "0");
+        assertThrows(SQLException.class,
+                () -> mDbAdapter.createAndPopulateNewTable(info, 1, new ArrayList<>()));
+
+        Locale originalLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            assertEquals(R.string.collection_name_exists, mDbAdapter.checkCollectionName(upperCaseName));
+        } finally {
+            Locale.setDefault(originalLocale);
+        }
+    }
+
+    @Test
+    public void test_importErrorsDescribeBadCoinRows() {
+        Resources res = ApplicationProvider.getApplicationContext().getResources();
+
+        ImportFormatException badValue = assertThrows(ImportFormatException.class,
+                () -> new CoinSlot(new String[]{"2019", "P", "maybe"}, 0));
+        assertEquals("Invalid numeric coin value 'maybe' at position 2", badValue.getUserMessage(res));
+
+        ImportFormatException emptyRow = assertThrows(ImportFormatException.class,
+                () -> new CoinSlot(new String[]{}, 0));
+        assertEquals("Coin row is empty", emptyRow.getUserMessage(res));
     }
 }

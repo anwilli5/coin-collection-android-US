@@ -58,7 +58,7 @@
           every index (that falls after the places we added) to account
           for this.
     -->
-    <string-array name="coin_quantities">
+    <string-array name="coin_quantities" translatable="false">
         <item>1</item>
         <item>2</item>
         <item>3</item>
@@ -108,7 +108,7 @@
     <string name="okay">Okay</string>
     <string name="cancel">Cancel</string>
     <string name="img_default">Default</string>
-    <string name="collection_completion_template">%1$d/%2$d"</string>
+    <string name="collection_completion_template" translatable="false">%1$d/%2$d</string>
     <string name="collection_complete">Collection Complete!</string>
     <string name="select_collection_name">Select a new collection name</string>
     <string name="view">View</string>
@@ -149,10 +149,11 @@
 
     <!-- App Info -->
     <string name="info_name_version">Coin Collection v%1$s</string>
-    <string name="info_github">github.com/anwilli5/coin-collection-android-US</string>
+    <string name="info_github" translatable="false">github.com/anwilli5/coin-collection-android-US</string>
     <string name="info_overview">This App is meant to help you keep track of which coins you have already come across and saved in your collection. To help keep your collection organized, we recommend purchasing a coin album specific to each type of coin.\n\nThe mint marking on most coins can be found near the date that appears on the face of the coin. If no mint mark is present, it typically symbolizes that this coin was produced at the Philadelphia (P) mint. Other possible mint marks include that of the Denver mint (D) and the San Francisco mint (S), although the San Francisco mint has not produced coins for circulation for some time now. Also, for some older coins, the mint marks of the Carson City mint (CC) and the New Orleans mint (O) can be found, and special coins like the American Eagle Silver Dollars may carry the West Point mint mark (W). For more information, feel free to check out the website of the U.S. Mint.\n\nIf you have any suggestions or questions about the app, let us know on GitHub.\n\nThis app is not endorsed by the United States Mint.</string>
 
     <!-- Coin Page Creator -->
+    <string name="collection_page_creator_title">Collection Page Creator</string>
     <string name="tutorial_select_coin_and_create">Select a coin type, choose a name and hit \'Create New Collection!\'</string>
     <string name="enter_collection_name">Enter Collection Name</string>
     <string name="show_mint_mark">Show the mint mark on the collection page</string>
@@ -248,10 +249,10 @@
     <string name="warning_collection_options_changed">Changing the collection options for an existing collection will delete some coin progress! Do you want to continue?</string>
 
     <!-- Coin Slot Adapter -->
-    <string name="coin_text_template">%1$s %2$s</string>
+    <string name="coin_text_template" translatable="false">%1$s %2$s</string>
     <string name="coin_content_desc_template">%1$s %2$s %3$s</string>
     <string name="grade_text_view_template">Grade: %1$s</string>
-    <string name="grade_text_view_template_without_grade">%1$s</string>
+    <string name="grade_text_view_template_without_grade" translatable="false">%1$s</string>
     <string name="quantities_text_view_template">Quantity: %1$s</string>
     <string name="notes_text_view_template">Notes:\n%1$s</string>
     <string name="collected">collected</string>
@@ -269,6 +270,7 @@
     <string name="filter_status_missing" tools:ignore="PluralsCandidate">Filter: %1$d of %2$d Missing</string>
 
     <!-- Collection Page -->
+    <string name="collection_page_title">Collection Page</string>
     <string name="dialog_enter_collection_name">Please enter a name for the collection</string>
     <string name="dialog_enter_coin_name">Please enter a name for the coin</string>
     <string name="tutorial_add_to_and_lock_collection">Add a coin to your collection by clicking the space above its year or name.  Also, you can prevent accidental changes using the \'LOCK\' action</string>
@@ -326,6 +328,12 @@
     <string name="error_import_collection_name_reserved">The import file uses a reserved collection name: \'%1$s\'</string>
     <string name="error_import_collection_name_duplicate">The import file contains more than one collection named \'%1$s\'</string>
     <string name="error_import_coin_without_collection">a coin was listed before any collection</string>
+    <string name="error_import_coin_row_empty">Coin row is empty</string>
+    <string name="error_import_coin_value">Invalid numeric coin value \'%1$s\' at position %2$d</string>
+    <string name="error_import_collection_value">Invalid numeric collection value \'%1$s\' at position %2$d</string>
+    <string name="error_import_collection_columns" tools:ignore="PluralsCandidate">Collection row has %1$d columns, expected at least %2$d</string>
+    <string name="error_import_collection_type">Unrecognized collection type \'%1$s\' for collection \'%2$s\'</string>
+    <string name="error_import_field_value">Invalid %1$s value \'%2$s\'</string>
     <string name="error_unsupported_file_location">the selected file location isn\'t supported</string>
     <string name="warning_unknown_collection_types">The following collections use an unknown coin type and can\'t be shown. They may have been created by a newer version of the app:%1$s</string>
 

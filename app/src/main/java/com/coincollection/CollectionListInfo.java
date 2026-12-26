@@ -29,6 +29,7 @@ import android.util.JsonReader;
 import android.util.JsonWriter;
 
 import com.spencerpages.MainApplication;
+import com.spencerpages.R;
 import com.spencerpages.collections.AllNickels;
 import com.spencerpages.collections.AmericanEagleSilverDollars;
 import com.spencerpages.collections.BarberDimes;
@@ -387,7 +388,7 @@ public class CollectionListInfo implements Parcelable {
     static long parseImportedFlagString(String flagStr, String fieldName) throws ImportFormatException {
         Long value = parseFlagStringOrNull(flagStr);
         if (value == null) {
-            throw new ImportFormatException("Invalid " + fieldName + " value '" + flagStr + "'");
+            throw new ImportFormatException(R.string.error_import_field_value, fieldName, flagStr);
         }
         return value;
     }
@@ -1057,9 +1058,8 @@ public class CollectionListInfo implements Parcelable {
         // An unrecognized coin type can't be imported - failing here is far better than
         // silently turning the collection into the type at index 0
         if (collectionTypeIndex == -1) {
-            throw new ImportFormatException("Unrecognized collection type '"
-                    + (coinTypeName != null ? coinTypeName : "") + "' for collection '"
-                    + collectionName + "'");
+            throw new ImportFormatException(R.string.error_import_collection_type,
+                    coinTypeName != null ? coinTypeName : "", collectionName);
         }
 
         mCollectionName = collectionName;
@@ -1090,8 +1090,7 @@ public class CollectionListInfo implements Parcelable {
         try {
             return Integer.parseInt(in[index].trim());
         } catch (NumberFormatException e) {
-            throw new ImportFormatException("Invalid numeric collection value '" + in[index]
-                    + "' at position " + index, e);
+            throw new ImportFormatException(e, R.string.error_import_collection_value, in[index], index);
         }
     }
 
@@ -1105,8 +1104,7 @@ public class CollectionListInfo implements Parcelable {
 
         // Indices 0 through 3 are required for every supported export format version
         if (in.length < 4) {
-            throw new ImportFormatException("Collection row has " + in.length
-                    + " columns, expected at least 4");
+            throw new ImportFormatException(R.string.error_import_collection_columns, in.length, 4);
         }
 
         // Strip out all bad characters.  They shouldn't be there anyway ;)
@@ -1130,8 +1128,8 @@ public class CollectionListInfo implements Parcelable {
         // silently turning the collection into the type at index 0
         int collectionTypeIndex = MainApplication.getIndexFromCollectionNameStr(in[1]);
         if (collectionTypeIndex == -1) {
-            throw new ImportFormatException("Unrecognized collection type '" + in[1]
-                    + "' for collection '" + mCollectionName + "'");
+            throw new ImportFormatException(R.string.error_import_collection_type,
+                    in[1], mCollectionName);
         }
         mCollectionTypeIndex = collectionTypeIndex;
         mCollectionInfo = MainApplication.COLLECTION_TYPES[mCollectionTypeIndex];

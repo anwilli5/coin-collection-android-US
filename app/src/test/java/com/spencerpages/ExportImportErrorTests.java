@@ -58,6 +58,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * Negative-path tests for import. Every case must return a non-empty error string
@@ -234,7 +235,9 @@ public class ExportImportErrorTests extends BaseTestCase {
                         + String.join(",", CollectionListInfo.getCsvExportHeader()) + "\n"
                         + "Imported," + LincolnCents.COLLECTION_TYPE + "\n";
 
-                assertFalse(importCsv(activity, contents).isEmpty());
+                assertEquals("Could not import collections "
+                                + "(Collection row has 2 columns, expected at least 4)",
+                        importCsv(activity, contents));
                 assertDbUnchanged(activity, before);
             });
         }
@@ -254,7 +257,9 @@ public class ExportImportErrorTests extends BaseTestCase {
                 String contents = csvHeader(MainApplication.DATABASE_VERSION)
                         + csvCollectionSection("Imported", LincolnCents.COLLECTION_TYPE, "not-a-number");
 
-                assertFalse(importCsv(activity, contents).isEmpty());
+                assertEquals("Could not import collections "
+                                + "(Invalid numeric collection value 'not-a-number' at position 3)",
+                        importCsv(activity, contents));
                 assertDbUnchanged(activity, before);
             });
         }
@@ -276,7 +281,9 @@ public class ExportImportErrorTests extends BaseTestCase {
                         + csvCollectionSection("Imported", "Martian Doubloons", "1")
                         + csvCoinSection("2019,P,1,0,0,,0,0,-1");
 
-                assertFalse(importCsv(activity, contents).isEmpty());
+                assertEquals("Could not import collections "
+                                + "(Unrecognized collection type 'Martian Doubloons' for collection 'Imported')",
+                        importCsv(activity, contents));
                 assertDbUnchanged(activity, before);
 
                 // The bogus collection must not have been imported as Lincoln Cents
@@ -326,6 +333,37 @@ public class ExportImportErrorTests extends BaseTestCase {
                 assertFalse(importCsv(activity, contents).isEmpty());
                 assertDbUnchanged(activity, before);
             });
+        }
+    }
+
+    /**
+     * Names that differ only by case are duplicates whatever the device's language. Turkish
+     * lowercases "I" to a dotless "ı", which made "PENNIES" and
+     * "Pennies" look like different names
+     */
+    @Test
+    public void test_csvImportDuplicateNamesWithinFileIgnoresDeviceLanguage() {
+        Locale originalLocale = Locale.getDefault();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(
+                new Intent(ApplicationProvider.getApplicationContext(), MainActivity.class))) {
+            scenario.onActivity(activity -> {
+                setupTwoCollections(activity);
+                DbSnapshot before = snapshotDb(activity);
+
+                String contents = csvHeader(MainApplication.DATABASE_VERSION)
+                        + csvCollectionSection("PENNIES", LincolnCents.COLLECTION_TYPE, "1")
+                        + csvCoinSection("2019,P,1,0,0,,0,0,-1")
+                        + csvCollectionSection("Pennies", LincolnCents.COLLECTION_TYPE, "1")
+                        + csvCoinSection("2020,P,1,0,0,,0,0,-1");
+
+                Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+                assertEquals(activity.mRes.getString(
+                                R.string.error_import_collection_name_duplicate, "Pennies"),
+                        importCsv(activity, contents));
+                assertDbUnchanged(activity, before);
+            });
+        } finally {
+            Locale.setDefault(originalLocale);
         }
     }
 
@@ -644,7 +682,9 @@ public class ExportImportErrorTests extends BaseTestCase {
                         + ",0,1,0,1909,2020,0,0,not a number,1\n"
                         + csvCoinSection("2019,P,1,0,0,,0,0,-1");
 
-                assertFalse(importCsv(activity, contents).isEmpty());
+                assertEquals("Could not import collections "
+                                + "(Invalid showMintMarksStr value 'not a number')",
+                        importCsv(activity, contents));
                 assertDbUnchanged(activity, before);
             });
         }

@@ -20,6 +20,12 @@
 
 package com.coincollection;
 
+import android.content.res.Resources;
+
+import androidx.annotation.StringRes;
+
+import java.util.Arrays;
+
 /**
  * Thrown when an import file can't be parsed into valid collection data.
  * <p>
@@ -29,11 +35,37 @@ package com.coincollection;
  */
 public class ImportFormatException extends Exception {
 
-    public ImportFormatException(String message) {
-        super(message);
+    @StringRes
+    private final int mMessageResId;
+    // Exceptions are Serializable, but the arguments don't have to be
+    private final transient Object[] mMessageArgs;
+
+    /**
+     * @param messageResId string resource describing the problem to the user
+     * @param messageArgs  format arguments for the string resource
+     */
+    public ImportFormatException(@StringRes int messageResId, Object... messageArgs) {
+        this(null, messageResId, messageArgs);
     }
 
-    public ImportFormatException(String message, Throwable cause) {
-        super(message, cause);
+    /**
+     * @param cause        underlying exception
+     * @param messageResId string resource describing the problem to the user
+     * @param messageArgs  format arguments for the string resource
+     */
+    public ImportFormatException(Throwable cause, @StringRes int messageResId, Object... messageArgs) {
+        super("Invalid import data: " + Arrays.toString(messageArgs), cause);
+        mMessageResId = messageResId;
+        mMessageArgs = messageArgs;
+    }
+
+    /**
+     * Gets the description to show to the user, in their language
+     *
+     * @param res used to look up the string
+     * @return the description
+     */
+    public String getUserMessage(Resources res) {
+        return res.getString(mMessageResId, mMessageArgs);
     }
 }

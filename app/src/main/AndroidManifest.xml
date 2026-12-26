@@ -35,7 +35,7 @@
         </activity>
         <activity
             android:name="com.coincollection.CollectionPage"
-            android:label="Collection Page"
+            android:label="@string/collection_page_title"
             android:windowSoftInputMode="adjustPan"
             android:exported="false">
             <!-- Regarding android:windowSoftInputMode="adjustPan"
@@ -51,7 +51,7 @@
         </activity>
         <activity
             android:name="com.coincollection.CoinPageCreator"
-            android:label="Collection Page Creator"
+            android:label="@string/collection_page_creator_title"
             android:exported="false">
             <intent-filter>
                 <category android:name="android.intent.category.DEFAULT" />

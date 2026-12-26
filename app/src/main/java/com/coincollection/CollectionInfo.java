@@ -52,7 +52,8 @@ public abstract class CollectionInfo {
     abstract public int getCoinSlotImage(CoinSlot coinSlot, boolean ignoreImageId);
 
     /**
-     * Returns a string used to identify this collection type
+     * Returns a string used to identify this collection type. It is stored in
+     * users' databases and also shown as is, so it stays in English.
      *
      * @return Coin type (Ex: 'Presidential Dollars')
      */
