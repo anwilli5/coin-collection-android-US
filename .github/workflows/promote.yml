@@ -305,7 +305,7 @@ jobs:
           ls -la downloaded_assets/
 
       - name: Create final GitHub Release (F-Droid picks up this tag)
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           # The bare vX.Y.Z tag is what F-Droid's UpdateCheckMode watches. It is
           # created here, after both stores accepted the build, and points at
