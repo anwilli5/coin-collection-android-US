@@ -4,8 +4,10 @@ buildscript {
         agp_version = '9.3.1'
     }
     repositories {
-        mavenCentral()
+        // Google's repository goes first: Android libraries are only there, and
+        // looking them up on Maven Central can fail the build (429 rate limits).
         google()
+        mavenCentral()
 
     }
     dependencies {
@@ -15,7 +17,9 @@ buildscript {
 
 allprojects {
     repositories {
-        mavenCentral()
+        // Google's repository goes first: Android libraries are only there, and
+        // looking them up on Maven Central can fail the build (429 rate limits).
         google()
+        mavenCentral()
     }
 }
