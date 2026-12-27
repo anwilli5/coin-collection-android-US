@@ -198,8 +198,8 @@ coins: 287
 35	1920	S	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 36	1921		-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 37	1921	S	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-38	1922		-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-39	1922	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+38	1922	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+39	1922	No D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 40	1923		-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 41	1923	S	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 42	1924		-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
@@ -594,7 +594,7 @@ ShowMintMark3StringId = include_s
 ShowMintMarks = true
 StartYear = 1909
 StopYear = 2026
-coins: 114
+coins: 115
 0	1911	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 1	1912	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 2	1913	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
@@ -606,109 +606,110 @@ coins: 114
 8	1919	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 9	1920	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 10	1922	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-11	1924	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-12	1925	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-13	1926	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-14	1927	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-15	1928	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-16	1929	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-17	1930	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-18	1931	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-19	1932	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-20	1933	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-21	1934	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-22	1935	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-23	1936	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-24	1937	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-25	1938	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-26	1939	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-27	1940	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-28	1941	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-29	1942	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-30	1943	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-31	1944	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-32	1945	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-33	1946	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-34	1947	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-35	1948	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-36	1949	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-37	1950	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-38	1951	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-39	1952	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-40	1953	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-41	1954	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-42	1955	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-43	1956	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-44	1957	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-45	1958	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-46	1959	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-47	1960	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-48	1961	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-49	1962	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-50	1963	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-51	1964	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-52	1968	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-53	1969	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-54	1970	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-55	1971	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-56	1972	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-57	1973	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-58	1974	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-59	1975	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-60	1976	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-61	1977	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-62	1978	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-63	1979	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-64	1980	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-65	1981	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-66	1982	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-67	1983	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-68	1984	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-69	1985	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-70	1986	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-71	1987	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-72	1988	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-73	1989	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-74	1990	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-75	1991	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-76	1992	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-77	1993	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-78	1994	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-79	1995	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-80	1996	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-81	1997	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-82	1998	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-83	1999	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-84	2000	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-85	2001	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-86	2002	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-87	2003	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-88	2004	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-89	2005	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-90	2006	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-91	2007	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-92	2008	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-93	Early Childhood	D	-1	bicent_2009_early_childhood_unc	bicent_2009_early_childhood_unc
-94	Formative Years	D	-1	bicent_2009_formative_years_unc	bicent_2009_formative_years_unc
-95	Professional Life	D	-1	bicent_2009_professional_life_unc	bicent_2009_professional_life_unc
-96	Presidency	D	-1	bicent_2009_presidency_unc	bicent_2009_presidency_unc
-97	2010	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-98	2011	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-99	2012	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-100	2013	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-101	2014	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-102	2015	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-103	2016	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-104	2017	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-105	2018	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-106	2019	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-107	2020	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-108	2021	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-109	2022	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-110	2023	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-111	2024	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-112	2025	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-113	2026	D	-1	semiq_2026_penny_obv_unc	semiq_2026_penny_obv_unc
+11	1922	No D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+12	1924	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+13	1925	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+14	1926	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+15	1927	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+16	1928	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+17	1929	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+18	1930	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+19	1931	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+20	1932	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+21	1933	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+22	1934	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+23	1935	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+24	1936	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+25	1937	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+26	1938	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+27	1939	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+28	1940	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+29	1941	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+30	1942	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+31	1943	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+32	1944	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+33	1945	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+34	1946	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+35	1947	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+36	1948	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+37	1949	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+38	1950	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+39	1951	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+40	1952	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+41	1953	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+42	1954	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+43	1955	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+44	1956	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+45	1957	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+46	1958	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+47	1959	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+48	1960	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+49	1961	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+50	1962	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+51	1963	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+52	1964	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+53	1968	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+54	1969	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+55	1970	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+56	1971	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+57	1972	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+58	1973	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+59	1974	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+60	1975	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+61	1976	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+62	1977	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+63	1978	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+64	1979	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+65	1980	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+66	1981	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+67	1982	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+68	1983	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+69	1984	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+70	1985	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+71	1986	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+72	1987	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+73	1988	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+74	1989	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+75	1990	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+76	1991	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+77	1992	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+78	1993	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+79	1994	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+80	1995	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+81	1996	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+82	1997	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+83	1998	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+84	1999	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+85	2000	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+86	2001	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+87	2002	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+88	2003	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+89	2004	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+90	2005	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+91	2006	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+92	2007	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+93	2008	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+94	Early Childhood	D	-1	bicent_2009_early_childhood_unc	bicent_2009_early_childhood_unc
+95	Formative Years	D	-1	bicent_2009_formative_years_unc	bicent_2009_formative_years_unc
+96	Professional Life	D	-1	bicent_2009_professional_life_unc	bicent_2009_professional_life_unc
+97	Presidency	D	-1	bicent_2009_presidency_unc	bicent_2009_presidency_unc
+98	2010	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+99	2011	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+100	2012	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+101	2013	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+102	2014	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+103	2015	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+104	2016	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+105	2017	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+106	2018	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+107	2019	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+108	2020	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+109	2021	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+110	2022	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+111	2023	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+112	2024	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+113	2025	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+114	2026	D	-1	semiq_2026_penny_obv_unc	semiq_2026_penny_obv_unc
 
 == all enabled, narrowed years ==
 EditDateRange = true
@@ -756,8 +757,8 @@ coins: 281
 31	1920	S	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 32	1921		-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 33	1921	S	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-34	1922		-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
-35	1922	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+34	1922	D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
+35	1922	No D	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 36	1923		-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 37	1923	S	-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc
 38	1924		-1	obv_lincoln_cent_unc	obv_lincoln_cent_unc

@@ -270,8 +270,10 @@ public class MainApplication extends Application {
      *              (WashingtonQuarters), and the "ProofType II" (Cartwheels) and
      *              "Kennedy Halve" (WestPoint) typos, and puts the D and S coins of the
      *              2023-2025 American Women Quarters back in the order new collections use
+     * Version 28 - Replaces the 1922 Philadelphia penny, which was never struck, with the
+     *              1922 "No D" variety of the Denver penny (#27)
      */
-    public static final int DATABASE_VERSION = 27;
+    public static final int DATABASE_VERSION = 28;
 
     /**
      * Get the collection index from collection type name

@@ -83,6 +83,8 @@ import com.spencerpages.collections.WestPoint;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 
 public class CollectionCreationTests extends BaseTestCase {
@@ -1166,10 +1168,10 @@ public class CollectionCreationTests extends BaseTestCase {
         Object[][] tests = {
                 {false, true, false, true, 122},
                 {false, false, false, false, 122},
-                {true, true, false, false, 122},
-                {true, false, true, false, 114},
+                {true, true, false, false, 121},
+                {true, false, true, false, 115},
                 {true, false, false, true, 51},
-                {true, true, true, true, 122 + 114 + 51},
+                {true, true, true, true, 121 + 115 + 51},
         };
 
         for (Object[] test : tests) {
@@ -2036,6 +2038,44 @@ public class CollectionCreationTests extends BaseTestCase {
                 hasCoin(noMintMarkList, "2017", "P"));
         assertTrue("2017 should use an empty mint mark when mint marks are disabled",
                 hasCoin(noMintMarkList, "2017", ""));
+    }
+
+    /**
+     * For LincolnCents
+     * - The Philadelphia Mint struck no cents in 1922. The cent without a mint mark is a
+     *   Denver variety, so it's listed as "No D" after the 1922 D (issue #27).
+     */
+    @Test
+    public void test_LincolnCents1922NoD() {
+
+        // Show Mint Marks, P, D, S, Expected mints for 1922
+        Object[][] tests = {
+                {false, true, true, true, Collections.singletonList("")},
+                {true, true, false, false, Collections.emptyList()},
+                {true, false, true, false, Arrays.asList("D", "No D")},
+                {true, false, false, true, Collections.emptyList()},
+                {true, true, true, true, Arrays.asList("D", "No D")},
+        };
+
+        LincolnCents coinClass = new LincolnCents();
+        for (Object[] test : tests) {
+            ParcelableHashMap parameters = new ParcelableHashMap();
+            coinClass.getCreationParameters(parameters);
+            parameters.put(CoinPageCreator.OPT_SHOW_MINT_MARKS, test[0]);
+            parameters.put(CoinPageCreator.OPT_SHOW_MINT_MARK_1, test[1]);
+            parameters.put(CoinPageCreator.OPT_SHOW_MINT_MARK_2, test[2]);
+            parameters.put(CoinPageCreator.OPT_SHOW_MINT_MARK_3, test[3]);
+
+            ArrayList<CoinSlot> coinList = new ArrayList<>();
+            coinClass.populateCollectionLists(parameters, coinList);
+            ArrayList<String> mints = new ArrayList<>();
+            for (CoinSlot slot : coinList) {
+                if (slot.getIdentifier().equals("1922")) {
+                    mints.add(slot.getMint());
+                }
+            }
+            assertEquals(Arrays.toString(test), test[4], mints);
+        }
     }
 
     private static boolean hasCoin(ArrayList<CoinSlot> coinList, String identifier, String mint) {

@@ -1762,6 +1762,142 @@ public class CollectionUpgradeTests extends BaseTestCase {
         }
     }
 
+    /**
+     * Before V28, penny collections with mint marks listed a 1922 cent with no mint mark as
+     * a Philadelphia coin, though only Denver struck cents that year (issue #27). Upgrades a
+     * 1921-1923 collection and checks its 1922 coins and its total.
+     *
+     * @param showP        whether the collection has Philadelphia coins
+     * @param showD        whether the collection has Denver coins
+     * @param plainCoin    changes to the 1922 coin with no mint mark, or null to delete it
+     * @param expected1922 the expected 1922 coins: "mint|collected|notes|custom"
+     */
+    private void assert1922CentsAfterUpgrade(boolean showP, boolean showD, ContentValues plainCoin,
+                                             String... expected1922) {
+        String collectionName = "1922 Test";
+        ArrayList<Object[]> coinList = new ArrayList<>();
+        for (String year : new String[]{"1921", "1922", "1923"}) {
+            if (showP) {
+                coinList.add(new Object[]{year, "", 0});
+            }
+            if (showD && year.equals("1922")) {
+                coinList.add(new Object[]{year, "D", 0});
+            }
+        }
+        long mintMarkFlags = CollectionListInfo.SHOW_MINT_MARKS
+                | (showP ? CollectionListInfo.MINT_P : 0) | (showD ? CollectionListInfo.MINT_D : 0);
+
+        TestDatabaseHelperV23 testDbHelper = new TestDatabaseHelperV23(ApplicationProvider.getApplicationContext());
+        SQLiteDatabase db = testDbHelper.getWritableDatabase();
+        createV23Collection(db, collectionName, LincolnCents.COLLECTION_TYPE, coinList, 1921, 1923,
+                mintMarkFlags, 0);
+        String[] plain1922 = {"1922", ""};
+        if (plainCoin != null) {
+            db.update("[" + collectionName + "]", plainCoin, CoinSlot.COIN_SLOT_NAME_MINT_WHERE_CLAUSE, plain1922);
+        } else {
+            int deleted = db.delete("[" + collectionName + "]",
+                    CoinSlot.COIN_SLOT_NAME_MINT_WHERE_CLAUSE, plain1922);
+            ContentValues total = new ContentValues();
+            total.put(CollectionListInfo.COL_TOTAL, coinList.size() - deleted);
+            db.update(CollectionListInfo.TBL_COLLECTION_INFO, total, null, null);
+        }
+        db.close();
+        testDbHelper.close();
+
+        // Opening the database runs the upgrade
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(
+                new Intent(ApplicationProvider.getApplicationContext(), MainActivity.class))) {
+            scenario.onActivity(activity -> {
+                ArrayList<CoinSlot> dbCoins = activity.mDbAdapter.getCoinList(collectionName, true);
+                ArrayList<String> actual1922 = new ArrayList<>();
+                for (CoinSlot coin : dbCoins) {
+                    if (coin.getIdentifier().equals("1922")) {
+                        actual1922.add(coin.getMint() + "|" + coin.isInCollection() + "|"
+                                + coin.getAdvancedNotes() + "|" + coin.isCustomCoin());
+                    }
+                }
+                assertEquals(Arrays.asList(expected1922), actual1922);
+
+                ArrayList<CollectionListInfo> collections = new ArrayList<>();
+                activity.mDbAdapter.getAllTables(collections);
+                assertEquals(1, collections.size());
+                assertEquals("Stored total", dbCoins.size(), collections.get(0).getMax());
+            });
+        }
+    }
+
+    private static ContentValues coinValue(String column, Object value) {
+        ContentValues values = new ContentValues();
+        if (value instanceof Integer) {
+            values.put(column, (Integer) value);
+        } else {
+            values.put(column, (String) value);
+        }
+        return values;
+    }
+
+    /** With P and D, the coin becomes the "No D" after the 1922 D, keeping the user's data */
+    @Test
+    public void test_LincolnCents1922RelabeledWithDenver() {
+        ContentValues collected = coinValue(CoinSlot.COL_IN_COLLECTION, 1);
+        collected.put(CoinSlot.COL_ADV_NOTES, "Strong reverse");
+        assert1922CentsAfterUpgrade(true, true, collected,
+                "D|false||false", "No D|true|Strong reverse|false");
+    }
+
+    /** With P and D, a coin the user already deleted isn't brought back */
+    @Test
+    public void test_LincolnCents1922StaysDeleted() {
+        assert1922CentsAfterUpgrade(true, true, null, "D|false||false");
+    }
+
+    /** With D only, the "No D" is added as in a new collection */
+    @Test
+    public void test_LincolnCents1922AddedWithDenverOnly() {
+        assert1922CentsAfterUpgrade(false, true, null, "D|false||false", "No D|false||false");
+    }
+
+    /** Without D, the coin is removed if the user never filled it in */
+    @Test
+    public void test_LincolnCents1922RemovedWithoutDenver() {
+        assert1922CentsAfterUpgrade(true, false, coinValue(CoinSlot.COL_IN_COLLECTION, 0));
+    }
+
+    /** Without D, a collected coin is kept as a custom "No D" */
+    @Test
+    public void test_LincolnCents1922CollectedKeptWithoutDenver() {
+        assert1922CentsAfterUpgrade(true, false, coinValue(CoinSlot.COL_IN_COLLECTION, 1),
+                "No D|true||true");
+    }
+
+    /** Without D, a coin with notes is kept as a custom "No D" */
+    @Test
+    public void test_LincolnCents1922NotesKeptWithoutDenver() {
+        assert1922CentsAfterUpgrade(true, false, coinValue(CoinSlot.COL_ADV_NOTES, "Want one"),
+                "No D|false|Want one|true");
+    }
+
+    /** Without D, a coin with a grade is kept as a custom "No D" */
+    @Test
+    public void test_LincolnCents1922GradeKeptWithoutDenver() {
+        assert1922CentsAfterUpgrade(true, false, coinValue(CoinSlot.COL_ADV_GRADE_INDEX, 3),
+                "No D|false||true");
+    }
+
+    /** Without D, a coin with a quantity is kept as a custom "No D" */
+    @Test
+    public void test_LincolnCents1922QuantityKeptWithoutDenver() {
+        assert1922CentsAfterUpgrade(true, false, coinValue(CoinSlot.COL_ADV_QUANTITY_INDEX, 1),
+                "No D|false||true");
+    }
+
+    /** A coin the user added is left as they entered it */
+    @Test
+    public void test_LincolnCents1922CustomCoinUnchanged() {
+        assert1922CentsAfterUpgrade(true, false, coinValue(CoinSlot.COL_CUSTOM_COIN, 1),
+                "|false||true");
+    }
+
     private static boolean hasCoin(ArrayList<CoinSlot> coinList, String identifier, String mint) {
         for (CoinSlot slot : coinList) {
             if (identifier.equals(slot.getIdentifier()) && mint.equals(slot.getMint())) {
