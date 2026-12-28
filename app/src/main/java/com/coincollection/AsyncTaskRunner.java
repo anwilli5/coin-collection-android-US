@@ -24,6 +24,8 @@ import static com.coincollection.BaseActivity.TASK_NONE;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.core.util.Supplier;
+
 import java.lang.ref.WeakReference;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -161,6 +163,22 @@ public class AsyncTaskRunner {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return "";
+        } finally {
+            sDoInBackgroundSemaphore.release();
+        }
+    }
+
+    /**
+     * Runs work that must not overlap a background task, waiting for any running
+     * task to finish first. Must not be called on the main thread.
+     *
+     * @param work the work to run
+     * @return the work's result
+     */
+    static <T> T runBetweenTasks(Supplier<T> work) {
+        sDoInBackgroundSemaphore.acquireUninterruptibly();
+        try {
+            return work.get();
         } finally {
             sDoInBackgroundSemaphore.release();
         }

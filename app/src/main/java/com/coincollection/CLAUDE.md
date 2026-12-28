@@ -35,6 +35,18 @@ When editing `DatabaseHelper.java` or `DatabaseAdapter.java`, follow these rules
 - `runSqlDelete(db, table, where, args)` — delete rows
 - `getNextCoinSortOrder(db, tableName)` — returns next available sort order value
 
+## Disk access on the UI thread
+
+Debug builds log a StrictMode violation for any disk access on the UI thread,
+and `MainThreadDiskAccessTests` fails on it:
+
+- Load data to display with `BaseActivity.loadFromDatabase()`
+- Wrap a small update that must be stored before the screen shows it in
+  `try (UiThreadDiskAccess ignored = new UiThreadDiskAccess())`, around just the
+  database call
+- Read preferences with `BaseActivity.getMainPreferences()`
+- Never permit disk access for a whole activity or thread
+
 ## Table naming
 
 - Collection tables use the collection name as the table name, wrapped in brackets: `[tableName]`

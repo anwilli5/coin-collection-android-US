@@ -23,10 +23,14 @@ package com.spencerpages;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.swipeUp;
+import static androidx.test.espresso.assertion.PositionAssertions.isCompletelyBelow;
 import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
+
+import static org.hamcrest.CoreMatchers.anyOf;
+import static org.hamcrest.CoreMatchers.containsString;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -44,14 +48,17 @@ import androidx.annotation.StringRes;
 
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
+import androidx.test.espresso.IdlingRegistry;
 import androidx.test.espresso.UiController;
 import androidx.test.espresso.ViewAction;
 import androidx.test.espresso.assertion.ViewAssertions;
+import androidx.test.espresso.idling.CountingIdlingResource;
 import androidx.test.espresso.matcher.ViewMatchers;
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.UiDevice;
 
+import com.coincollection.BaseActivity;
 import com.coincollection.CoinPageCreator;
 import com.coincollection.CoinSlot;
 import com.coincollection.CollectionInfo;
@@ -71,6 +78,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Random;
+import java.util.concurrent.Executor;
 
 /**
  * Shared utility methods for UI instrumented tests.
@@ -83,12 +91,31 @@ public class UITestHelper {
     private static final long POLL_INTERVAL_MS = 250;
     private static final long SYSTEM_DIALOG_DISMISS_INTERVAL_MS = 5_000;
     private static final int MAX_LOGCAT_ERROR_CHARS = 2_000;
+    private static final int MAX_STRICT_MODE_CHARS = 6_000;
+
+    // Make Espresso wait for database loads. They run on a thread it doesn't know
+    // about, so it would otherwise act on a list or page that isn't there yet
+    static {
+        CountingIdlingResource loads = new CountingIdlingResource("Database loads");
+        Executor executor = BaseActivity.sDatabaseLoadExecutor;
+        BaseActivity.sDatabaseLoadExecutor = load -> {
+            loads.increment();
+            executor.execute(() -> {
+                try {
+                    load.run();
+                } finally {
+                    loads.decrement();
+                }
+            });
+        };
+        IdlingRegistry.getInstance().register(loads);
+    }
 
     private static final String LEAK_CHECK_TAG = "UITestHelper";
 
     /**
      * The line the last clearLogcat() call logged, or null if it was never
-     * called, so that a leak assertion made without clearing logcat first
+     * called, so that a logcat assertion made without clearing logcat first
      * fails instead of quietly inspecting another test's output
      */
     private static String sLeakCheckMarker = null;
@@ -451,7 +478,7 @@ public class UITestHelper {
         // Dismiss any tutorial dialog that might have appeared despite suppression
         dismissTutorialDialogs();
         activityRule.getScenario().onActivity(
-                MainActivity::updateCollectionListFromDatabaseAndUpdateViewForUIThread);
+                MainActivity::updateCollectionListFromDatabase);
         // Wait until the main activity is fully loaded and visible
         waitForMainActivity();
     }
@@ -866,6 +893,48 @@ public class UITestHelper {
         }
         if (leaks.length() != 0) {
             throw new AssertionError("Leaked dialog window(s):\n" + leaks);
+        }
+    }
+
+    /**
+     * Fails if the view is partly behind the action bar, which happens if the window
+     * insets don't reach it
+     *
+     * @param matcher matcher identifying the view
+     */
+    public static void assertBelowActionBar(Matcher<View> matcher) {
+        onView(matcher).check(isCompletelyBelow(withId(androidx.appcompat.R.id.action_bar_container)));
+    }
+
+    /**
+     * Fails if the app read or wrote the disk on the main thread since the last
+     * clearLogcat(), other than where the app allows it. BaseActivity turns on
+     * StrictMode in debug builds, which logs each violation along with its stack
+     */
+    public static void assertNoDiskAccessOnMainThread() {
+        if (sLeakCheckMarker == null) {
+            throw new AssertionError("Disk access check did not run: clearLogcat() was never called");
+        }
+        String log;
+        try {
+            log = UiDevice.getInstance(getInstrumentation()).executeShellCommand(
+                    "logcat -d -b main -s " + LEAK_CHECK_TAG + ":I StrictMode:D");
+        } catch (IOException e) {
+            throw new AssertionError("Disk access check did not run: logcat could not be read", e);
+        }
+        int markerIndex = log.indexOf(sLeakCheckMarker);
+        if (markerIndex < 0) {
+            throw new AssertionError("Disk access check did not run: logcat doesn't contain the marker");
+        }
+        // Named DiskReadViolation since API 28 and StrictModeDiskReadViolation before
+        Matcher<String> diskViolation = anyOf(containsString("DiskReadViolation"),
+                containsString("DiskWriteViolation"));
+        for (String line : log.substring(markerIndex).split("\n")) {
+            if (diskViolation.matches(line)) {
+                int violationIndex = log.indexOf(line, markerIndex);
+                throw new AssertionError("Disk access on the main thread:\n" + log.substring(violationIndex,
+                        Math.min(log.length(), violationIndex + MAX_STRICT_MODE_CHARS)));
+            }
         }
     }
 

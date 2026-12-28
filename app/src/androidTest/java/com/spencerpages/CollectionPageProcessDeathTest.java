@@ -105,6 +105,7 @@ public class CollectionPageProcessDeathTest {
             UITestHelper.dismissTutorialDialogs();
             UITestHelper.waitForDisplayed(withId(R.id.standard_collection_page));
             onView(withId(R.id.standard_collection_page)).check(matches(isDisplayed()));
+            UITestHelper.assertBelowActionBar(withId(R.id.standard_collection_page));
 
             // The deferred setup must have reopened the database asynchronously.
             assertTrue("Deferred setup should have reopened the database",
@@ -120,6 +121,7 @@ public class CollectionPageProcessDeathTest {
             UITestHelper.dismissTutorialDialogs();
             UITestHelper.waitForDisplayed(withId(R.id.standard_collection_page));
             onView(withId(R.id.standard_collection_page)).check(matches(isDisplayed()));
+            UITestHelper.assertBelowActionBar(withId(R.id.standard_collection_page));
             assertTrue(sharedDbAdapter.isOpen());
         }
     }

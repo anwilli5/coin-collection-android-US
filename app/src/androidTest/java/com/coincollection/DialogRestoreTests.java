@@ -315,7 +315,7 @@ public class DialogRestoreTests {
         UITestHelper.createLincolnCentsCollection(SECOND_COLLECTION_NAME, 1);
 
         activityRule.getScenario().onActivity(activity -> {
-            activity.updateCollectionListFromDatabaseAndUpdateViewForUIThread();
+            activity.updateCollectionListFromDatabase();
             attachGatedTaskRunner(activity);
             activity.startCopyCollectionTask(COLLECTION_NAME);
         });

@@ -88,6 +88,7 @@ public class CollectionPageBasicViewTests {
         onView(withText(COLLECTION_NAME)).perform(click());
         UITestHelper.dismissTutorialDialogs();
         UITestHelper.waitForDisplayed(withId(R.id.standard_collection_page));
+        UITestHelper.assertBelowActionBar(withId(R.id.standard_collection_page));
 
         // Verify Lock button is visible (unlocked state shows "Lock")
         onView(withText(R.string.lock_collection)).check(matches(isDisplayed()));
