@@ -157,7 +157,7 @@ public class CollectionListRefreshTests extends BaseTestCase {
             scenario.onActivity(activity -> {
                 DatabaseAdapter dbAdapter = activity.mDbAdapter;
                 dbAdapter.createAndPopulateNewTable(info, 0, null);
-                activity.updateCollectionListFromDatabaseAndUpdateViewForUIThread();
+                activity.updateCollectionListFromDatabase();
                 assertEquals(1, activity.mNumberOfCollections);
 
                 DatabaseAdapter failingAdapter = spy(dbAdapter);
@@ -165,7 +165,7 @@ public class CollectionListRefreshTests extends BaseTestCase {
                         .when(failingAdapter).getAllTables(any(), any());
                 activity.mDbAdapter = failingAdapter;
                 try {
-                    activity.updateCollectionListFromDatabaseAndUpdateViewForUIThread();
+                    activity.updateCollectionListFromDatabase();
                 } finally {
                     activity.mDbAdapter = dbAdapter;
                 }
@@ -192,7 +192,7 @@ public class CollectionListRefreshTests extends BaseTestCase {
                 doReturn(false).when(closedAdapter).isOpen();
                 activity.mDbAdapter = closedAdapter;
                 try {
-                    activity.updateCollectionListFromDatabaseAndUpdateViewForUIThread();
+                    activity.updateCollectionListFromDatabase();
                 } finally {
                     activity.mDbAdapter = dbAdapter;
                 }

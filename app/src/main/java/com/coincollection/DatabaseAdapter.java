@@ -48,6 +48,8 @@ import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteStatement;
 
+import androidx.core.util.Supplier;
+
 import com.spencerpages.MainApplication;
 import com.spencerpages.R;
 
@@ -131,6 +133,25 @@ public class DatabaseAdapter {
      */
     public void runInTransaction(Runnable work) throws SQLException {
         DatabaseHelper.runInTransaction(mDb, work);
+    }
+
+    /**
+     * Runs several reads so that they all see the same state of the database, even
+     * if another thread changes it in between
+     *
+     * @param reads the reads to run
+     * @return the result of the reads
+     * @throws SQLException if a read failed
+     */
+    <T> T readConsistently(Supplier<T> reads) throws SQLException {
+        mDb.beginTransactionNonExclusive();
+        try {
+            T result = reads.get();
+            mDb.setTransactionSuccessful();
+            return result;
+        } finally {
+            mDb.endTransaction();
+        }
     }
 
     /**

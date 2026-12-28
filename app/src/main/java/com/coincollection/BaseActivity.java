@@ -39,6 +39,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.StrictMode;
+import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -46,6 +47,8 @@ import android.widget.TextView;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
+import androidx.core.util.Consumer;
+import androidx.core.util.Supplier;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -65,6 +68,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /**
  * Base activity containing shared functions and resources between the activities
@@ -89,6 +94,9 @@ public class BaseActivity extends AppCompatActivity implements AsyncProgressInte
         // Counter used to give each cancelable alert a tag of its own. Held here so
         // that a tag is never reused by an alert shown after a configuration change.
         public int mAlertCount = 0;
+        // The collections MainActivity last loaded, so that after a configuration
+        // change it can show them right away instead of an empty list
+        public ArrayList<CollectionListInfo> mLoadedCollections = null;
     }
 
     /**
@@ -114,6 +122,11 @@ public class BaseActivity extends AppCompatActivity implements AsyncProgressInte
     // lets a test see a task's result without waiting on a background thread
     public static boolean sSkipDialogs = false;
     public static boolean sRunTasksInline = false;
+
+    // Runs the loads started by loadFromDatabase(). A single thread, so that loads
+    // finish in the order they were started. Replaced by the UI tests, so that
+    // Espresso waits for loads
+    public static Executor sDatabaseLoadExecutor = Executors.newSingleThreadExecutor();
 
     // Async Task info
     protected ActivityViewModel mActivityViewModel = null;
@@ -167,12 +180,12 @@ public class BaseActivity extends AppCompatActivity implements AsyncProgressInte
 
         if (BuildConfig.DEBUG) {
             // Set StrictMode policies to help debug potential issues
+            // Note: Don't add penaltyDeath() to the thread policy. Android itself
+            // violates it when an activity is recreated, by running the garbage
+            // collector to look for leaked activities
             StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder()
                     .detectAll()
-                    .permitDiskReads() // TODO - Fix these and remove
-                    .permitDiskWrites() // TODO - Fix these and remove
                     .penaltyLog()
-                    //.penaltyDeath() // TODO - Uncomment once fixed
                     .build());
             StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder()
                     .detectAll()
@@ -222,6 +235,59 @@ public class BaseActivity extends AppCompatActivity implements AsyncProgressInte
             return mRes.getString(R.string.error_opening_database);
         }
         return "";
+    }
+
+    /**
+     * Loads something to display from the database without blocking the UI thread.
+     * Loads run one at a time, in order, and never while a background task (such as
+     * an import) is running. The database must be open.
+     * <p>
+     * The result is dropped if this activity has been destroyed in the meantime
+     *
+     * @param load     reads the database. Runs on a background thread, so it must
+     *                 not touch views or activity state
+     * @param onLoaded receives the result on the UI thread
+     * @param onFailed called on the UI thread instead if the database couldn't be read
+     */
+    protected <T> void loadFromDatabase(Supplier<T> load, Consumer<T> onLoaded, Runnable onFailed) {
+        final DatabaseAdapter dbAdapter = mDbAdapter;
+        Executor executor = sRunTasksInline ? Runnable::run : sDatabaseLoadExecutor;
+        executor.execute(() -> {
+            Runnable deliverResult;
+            try {
+                T result = AsyncTaskRunner.runBetweenTasks(() -> dbAdapter.readConsistently(load));
+                deliverResult = () -> onLoaded.accept(result);
+            } catch (SQLException e) {
+                Log.e(MainApplication.APP_NAME, "Failed to read the database", e);
+                deliverResult = onFailed;
+            }
+            final Runnable deliver = deliverResult;
+            runOnUiThread(() -> {
+                if (!isDestroyed()) {
+                    deliver.run();
+                }
+            });
+        });
+    }
+
+    /**
+     * Returns the app's preferences
+     * <p>
+     * The first use in a process has to wait for the file to be loaded, since the
+     * first screen depends on it. Later uses are served from memory
+     *
+     * @return the shared preferences
+     */
+    SharedPreferences getMainPreferences() {
+        try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
+            // An activity's own context checks that the directory exists every time
+            // an activity is created. The application's context only does so once
+            SharedPreferences preferences =
+                    getApplicationContext().getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+            // The file is loaded in the background, and any read waits for that
+            preferences.contains("");
+            return preferences;
+        }
     }
 
     /**
@@ -448,7 +514,7 @@ public class BaseActivity extends AppCompatActivity implements AsyncProgressInte
      * @return true if the help dialog was displayed, otherwise false
      */
     public boolean createAndShowHelpDialog(final String helpStrKey, int helpStrId) {
-        final SharedPreferences mainPreferences = this.getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+        final SharedPreferences mainPreferences = getMainPreferences();
         final Resources res = this.getResources();
         if (mainPreferences.getBoolean(helpStrKey, true)) {
             // Only one tip is shown at a time. Keep the one already up (e.g. the
@@ -601,8 +667,7 @@ public class BaseActivity extends AppCompatActivity implements AsyncProgressInte
             String helpStrKey = (payload != null) ? payload.getString(PAYLOAD_HELP_KEY) : null;
             if (helpStrKey != null) {
                 // The user has seen this tip, so don't show it again
-                SharedPreferences.Editor editor =
-                        getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE).edit();
+                SharedPreferences.Editor editor = getMainPreferences().edit();
                 editor.putBoolean(helpStrKey, false);
                 editor.apply();
             }

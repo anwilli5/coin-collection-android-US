@@ -55,7 +55,6 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.AbsListView;
 import android.widget.AbsListView.OnScrollListener;
 import android.widget.GridView;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.SearchView;
 import android.widget.TextView;
@@ -91,10 +90,10 @@ public class CollectionPage extends BaseActivity {
     // the database has been confirmed open (e.g. after process death)
     private Bundle mSavedInstanceState;
 
-    // Set when onCreate defers database-dependent setup because the database was
-    // not yet open; cleared once the deferred setupFromDatabase() has run. Guards
-    // against the async open callback firing before onCreate has finished
-    // initializing the fields setupFromDatabase() depends on.
+    // Set when onCreate defers loading the collection because the database was not
+    // yet open; cleared once the open completes. Guards against the async open
+    // callback firing before onCreate has finished initializing the fields
+    // loadCollection() depends on.
     private boolean mSetupFromDatabasePending = false;
 
     // Handles back while there are unsaved changes. It is enabled only while the
@@ -111,6 +110,7 @@ public class CollectionPage extends BaseActivity {
     private final static String VIEW_POSITION = "view_position";
     private final static String COIN_LIST = "coin_list";
     private final static String COIN_FILTER_STATE = "COIN_FILTER_STATE";
+    private final static String DISPLAY_TYPE = "display_type";
 
     // Global "enum" values
     public static final int SIMPLE_DISPLAY = 0;
@@ -213,33 +213,87 @@ public class CollectionPage extends BaseActivity {
             createAndShowHelpDialog(MainApplication.HELP_TIP_SEARCH, R.string.tutorial_search_feature);
         }
 
+        // Keep the page clear of the system bars and the action bar. The insets go on
+        // the frame that holds the page, because Android sends them once at the start
+        // and the page itself is only added when the collection has been loaded
+        applyWindowInsets(findViewById(android.R.id.content));
+
         // At this point the UI is ready to handle any async callbacks
         setActivityReadyForAsyncCallbacks();
 
-        // Defer database-dependent setup until the database is confirmed open. On a
-        // warm start the database is already open, so run it directly (no behavior
-        // change). On a cold start after process death, BaseActivity.onCreate kicks
-        // off TASK_OPEN_DATABASE asynchronously and setupFromDatabase() then runs
-        // from asyncProgressOnPostExecute() once the open completes.
+        // Load the collection once the database is confirmed open. On a warm start the
+        // database is already open. On a cold start after process death,
+        // BaseActivity.onCreate kicks off TASK_OPEN_DATABASE asynchronously and
+        // loadCollection() then runs from asyncProgressOnPostExecute() once the open
+        // completes.
         if (mDbAdapter.isOpen()) {
-            setupFromDatabase();
+            loadCollection();
         } else {
             mSetupFromDatabasePending = true;
         }
     }
 
     /**
-     * Performs the database-dependent portion of activity setup. This must only be
-     * called once the database is confirmed open, otherwise the DB accesses below
-     * will crash with a NullPointerException (e.g. when returning to this activity
-     * after the OS has killed the app process).
+     * What this page shows, as loaded from the database
      */
-    private void setupFromDatabase() {
+    private static class LoadedCollection {
+        final int mDisplayType;
+        final ArrayList<CoinSlot> mCoinList;
+
+        LoadedCollection(int displayType, ArrayList<CoinSlot> coinList) {
+            mDisplayType = displayType;
+            mCoinList = coinList;
+        }
+    }
+
+    /**
+     * Gets the collection and sets up the page with it. This must only be called once
+     * the database is confirmed open, otherwise the DB accesses below will crash with
+     * a NullPointerException (e.g. when returning to this activity after the OS has
+     * killed the app process).
+     */
+    private void loadCollection() {
+
+        // If this page was already set up before being recreated, everything it needs
+        // was saved, including edits that aren't in the database yet. Set it up right
+        // away, so that a rotation keeps the scroll position and what was focused
+        if (mSavedInstanceState != null && mSavedInstanceState.containsKey(DISPLAY_TYPE)) {
+            ArrayList<CoinSlot> savedCoinList = mSavedInstanceState.getParcelableArrayList(COIN_LIST);
+            if (savedCoinList != null) {
+                if (BuildConfig.DEBUG) {
+                    Log.d(APP_NAME, "Successfully restored previous state");
+                }
+                setupPage(mSavedInstanceState.getInt(DISPLAY_TYPE), savedCoinList);
+                return;
+            }
+        }
+
+        // Until the load is done there is no content view, coin list or options menu
+        final DatabaseAdapter dbAdapter = mDbAdapter;
+        final String collectionName = mCollectionName;
+        loadFromDatabase(() -> {
+            int displayType = dbAdapter.fetchTableDisplay(collectionName);
+            boolean populateAdvInfo = (displayType == ADVANCED_DISPLAY);
+            return new LoadedCollection(displayType, dbAdapter.getCoinList(collectionName, populateAdvInfo));
+        }, loaded -> setupPage(loaded.mDisplayType, loaded.mCoinList), () -> {
+            Toast.makeText(this, mRes.getString(R.string.error_opening_collection), Toast.LENGTH_SHORT).show();
+            finish();
+        });
+    }
+
+    /**
+     * Sets up the page to show the collection
+     *
+     * @param displayType SIMPLE_DISPLAY or ADVANCED_DISPLAY
+     * @param coinList    the collection's coins, which may have unsaved changes
+     */
+    private void setupPage(int displayType, ArrayList<CoinSlot> coinList) {
 
         CollectionInfo collectionTypeObj = MainApplication.COLLECTION_TYPES[mCollectionTypeIndex];
 
         // Determine whether we should show the advanced view or the basic view
-        mDisplayType = mDbAdapter.fetchTableDisplay(mCollectionName);
+        mDisplayType = displayType;
+        mCoinList = coinList;
 
         // Unsaved changes are only possible in the unlocked advanced view, and
         // locking or switching views restarts the activity, so enable the back
@@ -257,43 +311,20 @@ public class CollectionPage extends BaseActivity {
             mActionBar.setDisplayHomeAsUpEnabled(true);
         }
 
-        // Populate the coin list
+        // Search through the hasChanged history and see whether we should
+        // re-display the "Unsaved Changes" view. Defer the actual view update
+        // until after setContentView() has run below, otherwise
+        // findViewById() returns null and showUnsavedTextView() crashes.
         boolean showUnsavedChanges = false;
-        boolean populateAdvInfo = (mDisplayType == ADVANCED_DISPLAY);
-        if (mSavedInstanceState == null) {
-            mCoinList = mDbAdapter.getCoinList(mCollectionName, populateAdvInfo);
-        } else {
-
-            // We have already loaded the advanced lists, so use those instead.
-            // That way we have all of the state from before the page loaded.
-            // yay
-            if (BuildConfig.DEBUG) {
-                Log.d(APP_NAME, "Successfully restored previous state");
-            }
-            mCoinList = mSavedInstanceState.getParcelableArrayList(COIN_LIST);
-            if (mCoinList == null) {
-                // The state was saved before the deferred database setup had
-                // populated the coin list (e.g. the activity was stopped while
-                // the async database open was still pending), so load the list
-                // from the database instead
-                mCoinList = mDbAdapter.getCoinList(mCollectionName, populateAdvInfo);
-            }
-            // Search through the hasChanged history and see whether we should
-            // re-display the "Unsaved Changes" view. Defer the actual view update
-            // until after setContentView() has run below, otherwise
-            // findViewById() returns null and showUnsavedTextView() crashes.
-            if (mCoinList != null) {
-                for (int i = 0; i < mCoinList.size(); i++) {
-                    if (mCoinList.get(i).hasAdvInfoChanged()) {
-                        showUnsavedChanges = true;
-                        break;
-                    }
-                }
+        for (CoinSlot coinSlot : mCoinList) {
+            if (coinSlot.hasAdvInfoChanged()) {
+                showUnsavedChanges = true;
+                break;
             }
         }
 
         // Initialize coin filter state
-        SharedPreferences filterPreferences = getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+        SharedPreferences filterPreferences = getMainPreferences();
         // Use saved filter state if available, otherwise use SharedPreferences
         if (mSavedInstanceState != null && mSavedInstanceState.containsKey(COIN_FILTER_STATE)) {
             mCoinFilter = mSavedInstanceState.getInt(COIN_FILTER_STATE, FILTER_SHOW_ALL);
@@ -337,14 +368,11 @@ public class CollectionPage extends BaseActivity {
 
         GridView gridView;
         ListView listView;
-        LinearLayout rootView;
 
         if (mDisplayType == SIMPLE_DISPLAY) {
 
             setContentView(R.layout.standard_collection_page);
-            rootView = findViewById(R.id.standard_collection_page_root);
             gridView = findViewById(R.id.standard_collection_page);
-            applyWindowInsets(rootView);
 
             // Apply the adapter to handle each entry in the grid
             gridView.setAdapter(mCoinSlotAdapter);
@@ -364,9 +392,7 @@ public class CollectionPage extends BaseActivity {
         } else if (mDisplayType == ADVANCED_DISPLAY) {
 
             setContentView(R.layout.advanced_collection_page);
-            rootView = findViewById(R.id.advanced_collection_page_root);
             listView = findViewById(R.id.advanced_collection_page);
-            applyWindowInsets(rootView);
 
             // Make it so that the elements in the listView cells can get focus
             listView.setItemsCanFocus(true);
@@ -422,12 +448,15 @@ public class CollectionPage extends BaseActivity {
 
         // Scroll to the last position viewed (if saved)
         scrollToIndex(mViewIndex, mViewPosition, false);
+
+        // The menu depends on the display type, and is left empty until it's known
+        invalidateOptionsMenu();
     }
 
     /**
-     * Once the asynchronous database open completes, run the deferred
-     * database-dependent setup. This is the cold-start path taken when the
-     * activity is recreated after the OS killed the app process.
+     * Once the asynchronous database open completes, load the collection. This is
+     * the cold-start path taken when the activity is recreated after the OS killed
+     * the app process.
      *
      * @param taskId    an integer representing the task ID
      * @param resultStr a string result to display, or "" if no result
@@ -440,7 +469,7 @@ public class CollectionPage extends BaseActivity {
             // Only proceed if the open succeeded; on failure super has already
             // shown the error alert and the database is still not usable.
             if (resultStr.isEmpty()) {
-                setupFromDatabase();
+                loadCollection();
             }
         }
     }
@@ -465,12 +494,18 @@ public class CollectionPage extends BaseActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
+        // The menu's actions need the collection, so leave it empty until the page is
+        // set up. The Up button isn't part of the menu, so it works regardless
+        if (mCoinSlotAdapter == null) {
+            return true;
+        }
+
         MenuInflater inflater = getMenuInflater();
 
         inflater.inflate(R.menu.collection_page_menu_all, menu);
 
         // Need to check the preferences to see whether the collection is locked or unlocked
-        SharedPreferences mainPreferences = getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+        SharedPreferences mainPreferences = getMainPreferences();
         MenuItem item = menu.findItem(R.id.lock_unlock_collection);
 
         if (mainPreferences.getBoolean(mCollectionName + IS_LOCKED, false)) {
@@ -506,7 +541,7 @@ public class CollectionPage extends BaseActivity {
         int itemId = item.getItemId();
         if (itemId == R.id.lock_unlock_collection) {
             // Need to check the preferences to see whether the collection is locked or unlocked
-            SharedPreferences mainPreferences = getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+            SharedPreferences mainPreferences = getMainPreferences();
             SharedPreferences.Editor editor = mainPreferences.edit();
 
             boolean isLocked = mainPreferences.getBoolean(mCollectionName + IS_LOCKED, false);
@@ -525,7 +560,7 @@ public class CollectionPage extends BaseActivity {
                 for (int i = 0; i < mOriginalCoinList.size(); i++) {
                     CoinSlot coinSlot = mOriginalCoinList.get(i);
                     if (coinSlot.hasAdvInfoChanged()) {
-                        try {
+                        try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
                             mDbAdapter.updateAdvInfo(mCollectionName, coinSlot);
                         } catch (SQLException e) {
                             finishedSuccessfully = false;
@@ -591,7 +626,7 @@ public class CollectionPage extends BaseActivity {
         } else if (itemId == R.id.change_view) {
             if (mDisplayType == SIMPLE_DISPLAY) {
                 // Setup the advanced view
-                try {
+                try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
                     mDbAdapter.updateTableDisplay(mCollectionName, ADVANCED_DISPLAY);
                 } catch (SQLException e) {
                     showCancelableAlert(mRes.getString(R.string.error_updating_database));
@@ -625,7 +660,7 @@ public class CollectionPage extends BaseActivity {
 
                 // The user doesn't have any unsaved changes
 
-                try {
+                try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
                     mDbAdapter.updateTableDisplay(mCollectionName, SIMPLE_DISPLAY);
                 } catch (SQLException e) {
                     showCancelableAlert(mRes.getString(R.string.error_updating_database));
@@ -691,7 +726,10 @@ public class CollectionPage extends BaseActivity {
         }
 
         // Make sure the new name isn't taken and is valid
-        int checkNameResult = mDbAdapter.checkCollectionName(newCollectionName);
+        int checkNameResult;
+        try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
+            checkNameResult = mDbAdapter.checkCollectionName(newCollectionName);
+        }
         if (checkNameResult != -1) {
             Toast.makeText(this, mRes.getString(checkNameResult), Toast.LENGTH_SHORT).show();
             return;
@@ -700,14 +738,14 @@ public class CollectionPage extends BaseActivity {
         // Perform all actions needed to rename the collection
 
         // Update database
-        try {
+        try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
             mDbAdapter.updateCollectionName(oldCollectionName, newCollectionName);
         } catch (SQLException e) {
             showCancelableAlert(mRes.getString(R.string.error_updating_database));
         }
 
         // Update app state
-        SharedPreferences mainPreferences = getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+        SharedPreferences mainPreferences = getMainPreferences();
         SharedPreferences.Editor editor = mainPreferences.edit();
         boolean isLocked = mainPreferences.getBoolean(oldCollectionName + IS_LOCKED, false);
         editor.remove(oldCollectionName + IS_LOCKED);
@@ -756,7 +794,7 @@ public class CollectionPage extends BaseActivity {
         coinSlot.setIdentifier(coinName);
         coinSlot.setMint(coinMint);
         coinSlot.setImageId(imageId);
-        try {
+        try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
             mDbAdapter.updateCoinNameMintImage(mCollectionName, coinSlot);
         } catch (SQLException e) {
             coinSlot.setIdentifier(oldName);
@@ -778,10 +816,11 @@ public class CollectionPage extends BaseActivity {
      * @param imageId  coin image id
      */
     public void addNewCoin(String newName, String coinMint, int imageId) {
-        int sortOrder = mDbAdapter.getNextCoinSortOrder(mCollectionName);
-        // Mark as custom coin since it wasn't added when the collection was created
-        CoinSlot newCoinSlot = new CoinSlot(newName, coinMint, sortOrder, imageId, true);
-        try {
+        CoinSlot newCoinSlot;
+        try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
+            int sortOrder = mDbAdapter.getNextCoinSortOrder(mCollectionName);
+            // Mark as custom coin since it wasn't added when the collection was created
+            newCoinSlot = new CoinSlot(newName, coinMint, sortOrder, imageId, true);
             // Insert the new coin into the database
             mDbAdapter.addCoinSlotToCollection(newCoinSlot, mCollectionName, true, mOriginalCoinList.size() + 1);
         } catch (SQLException e) {
@@ -886,7 +925,7 @@ public class CollectionPage extends BaseActivity {
             viewPos = getAbsListViewPosition(listView);
         } else {
             // The list layout hasn't been inflated yet - setContentView() is
-            // deferred until the async database open completes, so if the
+            // deferred until the collection has been loaded, so if the
             // activity is stopped before then there is no view to query. Fall
             // back to the last known position from onCreate()
             viewPos = new Integer[]{mViewIndex, mViewPosition};
@@ -898,8 +937,14 @@ public class CollectionPage extends BaseActivity {
         outState.putInt(VIEW_INDEX, viewPos[0]);
         outState.putInt(VIEW_POSITION, viewPos[1]);
         outState.putString(COLLECTION_NAME, mCollectionName);
-        // Also save the filter state to ensure it's preserved
-        outState.putInt(COIN_FILTER_STATE, mCoinFilter);
+        // The filter and display type are only known once the page is set up
+        if (mOriginalCoinList != null) {
+            // Also save the filter state to ensure it's preserved
+            outState.putInt(COIN_FILTER_STATE, mCoinFilter);
+            // Tells loadCollection() that this state is complete, so it doesn't have to
+            // load anything
+            outState.putInt(DISPLAY_TYPE, mDisplayType);
+        }
     }
 
     /**
@@ -919,7 +964,7 @@ public class CollectionPage extends BaseActivity {
      * @return true if the collection is locked
      */
     private boolean isCollectionLocked(boolean showMessage) {
-        SharedPreferences mainPreferences = getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+        SharedPreferences mainPreferences = getMainPreferences();
         boolean isLocked = mainPreferences.getBoolean(mCollectionName + IS_LOCKED, false);
         if (isLocked && showMessage) {
             showLockedMessage();
@@ -978,7 +1023,7 @@ public class CollectionPage extends BaseActivity {
             
             // Preference doesn't exist or Collection is unlocked. Update the
             // database first so a failed write leaves the displayed state alone
-            try {
+            try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
                 mDbAdapter.toggleInCollection(mCollectionName, coinSlot);
             } catch (SQLException e) {
                 showCancelableAlert(mRes.getString(R.string.error_updating_database));
@@ -1013,7 +1058,7 @@ public class CollectionPage extends BaseActivity {
             // - copy() also sets the sort order to original + 1
             // - Mark as custom coin since it wasn't added when the collection was created
             CoinSlot newCoinSlot = coinSlot.copy(coinSlot.getIdentifier(), coinSlot.getMint(), true);
-            try {
+            try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
                 // Update the sort order in the database and coin list
                 mDbAdapter.updateCoinSortOrderForInsert(mCollectionName, newCoinSlot.getSortOrder());
                 for (CoinSlot currCoinSlot : mOriginalCoinList) {
@@ -1052,7 +1097,7 @@ public class CollectionPage extends BaseActivity {
             // Delete the coin from the database first, so a failed delete
             // leaves the coin lists matching the database
             CoinSlot coinSlot = mCoinList.get(position);
-            try {
+            try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
                 mDbAdapter.removeCoinSlotFromCollection(coinSlot, mCollectionName, mOriginalCoinList.size() - 1);
             } catch (SQLException e) {
                 showCancelableAlert(mRes.getString(R.string.error_delete_coin));
@@ -1401,7 +1446,7 @@ public class CollectionPage extends BaseActivity {
             }
 
             // Save preference
-            SharedPreferences prefs = getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+            SharedPreferences prefs = getMainPreferences();
             SharedPreferences.Editor editor = prefs.edit();
             editor.putBoolean(mCollectionName + SEARCH_VISIBLE, !isVisible);
             editor.apply();
@@ -1425,7 +1470,7 @@ public class CollectionPage extends BaseActivity {
     @Override
     public void onDialogResult(int requestId, Bundle result) {
         // A dialog restored after process death can be answered before the
-        // deferred database setup has run (or after it was skipped because the
+        // collection has been loaded (or after that was skipped because the
         // database couldn't be opened), leaving no coin list and no content view
         // to act on. Drop this page's results until the page is set up
         if (mSetupFromDatabasePending || mCoinList == null) {
@@ -1494,7 +1539,7 @@ public class CollectionPage extends BaseActivity {
         mCoinFilter = newFilter;
         
         // Save the new filter state
-        SharedPreferences filterPreferences = getSharedPreferences(MainApplication.PREFS, MODE_PRIVATE);
+        SharedPreferences filterPreferences = getMainPreferences();
         SharedPreferences.Editor editor = filterPreferences.edit();
         editor.putInt(mCollectionName + COIN_FILTER, mCoinFilter);
         editor.apply();

@@ -659,7 +659,10 @@ public class CoinPageCreator extends BaseActivity {
         }
 
         // Make sure the collection name is good to use
-        int checkNameResult = mDbAdapter.checkCollectionName(collectionName);
+        int checkNameResult;
+        try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
+            checkNameResult = mDbAdapter.checkCollectionName(collectionName);
+        }
 
         // Allow updates to the same collection name
         boolean allowExistingNameForUpdate = (mExistingCollection != null) &&

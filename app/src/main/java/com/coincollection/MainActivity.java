@@ -187,7 +187,7 @@ public class MainActivity extends BaseActivity {
                 }
 
                 // The collections may have been re-ordered, so update them here.
-                updateCollectionListFromDatabaseAndUpdateViewForUIThread();
+                updateCollectionListFromDatabase();
             }
         });
 
@@ -249,11 +249,18 @@ public class MainActivity extends BaseActivity {
             createAndShowHelpDialog(MainApplication.HELP_TIP_MORE_OPTIONS, R.string.tutorial_more_options);
         }
 
+        // After a configuration change, start from the collections that were already
+        // showing. The list must not be empty when it's first laid out, or it loses
+        // its scroll position
+        if (mCollectionListEntries.isEmpty() && mActivityViewModel.mLoadedCollections != null) {
+            showCollectionList(mActivityViewModel.mLoadedCollections);
+        }
+
         // Pick up collections added, edited or collected in the other activities. A
         // task writing the database reloads the list itself once it's done, and
         // reading it before then would see a half-written database
         if (!isDatabaseWriteInProgress()) {
-            updateCollectionListFromDatabaseAndUpdateViewForUIThread();
+            updateCollectionListFromDatabase();
         }
     }
 
@@ -333,7 +340,7 @@ public class MainActivity extends BaseActivity {
                 || taskId == TASK_COPY_COLLECTION) {
             mActivityViewModel.mTaskRequest.isWritingDatabase = false;
         }
-        updateCollectionListFromDatabaseAndUpdateViewForUIThread();
+        updateCollectionListFromDatabase();
     }
 
     /**
@@ -522,8 +529,11 @@ public class MainActivity extends BaseActivity {
             mActivityViewModel.mTaskRequest.importExportLegacyCsv = true;
 
             // Check to see if the folder exists already
-            File dir = new File(getLegacyExportFolderName());
-            if (dir.isDirectory() || dir.exists()) {
+            boolean exportFolderExists;
+            try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
+                exportFolderExists = new File(getLegacyExportFolderName()).exists();
+            }
+            if (exportFolderExists) {
                 // Let the user decide whether they want to delete this
                 showExportConfirmation();
             } else {
@@ -710,35 +720,44 @@ public class MainActivity extends BaseActivity {
     }
 
     /**
-     * Reloads the collection list from the database.  This is useful after changes have been made
-     * (collections reordered, deleted, etc.)
+     * Reloads the collection list from the database and shows it. This is useful after
+     * changes have been made (collections reordered, deleted, etc.)
+     * <p>
+     * The database is read in the background, so the list still shows the previous
+     * collections when this returns
      */
     public void updateCollectionListFromDatabase() {
 
-        //Get a list of all the database tables
-        ArrayList<CollectionListInfo> collections = new ArrayList<>();
-        ArrayList<String> skippedCollections = new ArrayList<>();
-        try {
-            mDbAdapter.getAllTables(collections, skippedCollections);
-        } catch (SQLException e) {
-            // Keep showing the list from the last successful read rather than an
-            // empty or partial one
-            showCancelableAlert(mRes.getString(R.string.error_reading_database));
+        // Until the open task finishes there is nothing to read, and that task
+        // reloads the list itself when it's done
+        if (!mDbAdapter.isOpen()) {
             return;
         }
+
+        final DatabaseAdapter dbAdapter = mDbAdapter;
+        final ArrayList<String> skippedCollections = new ArrayList<>();
+        loadFromDatabase(() -> {
+            ArrayList<CollectionListInfo> collections = new ArrayList<>();
+            dbAdapter.getAllTables(collections, skippedCollections);
+            return collections;
+        }, collections -> {
+            mActivityViewModel.mLoadedCollections = collections;
+            showCollectionList(collections);
+            warnAboutSkippedCollections(skippedCollections);
+        }, () ->
+            // Keep showing the list from the last successful read rather than an
+            // empty or partial one
+            showCancelableAlert(mRes.getString(R.string.error_reading_database)));
+    }
+
+    /**
+     * Shows collections in the list, followed by the navigation entries
+     *
+     * @param collections the collections to show
+     */
+    private void showCollectionList(ArrayList<CollectionListInfo> collections) {
         mCollectionListEntries.clear();
         mCollectionListEntries.addAll(collections);
-
-        // Let the user know once if any collections couldn't be loaded, instead of
-        // silently dropping them from the list
-        if (!skippedCollections.isEmpty() && !mShownUnknownTypeWarning) {
-            mShownUnknownTypeWarning = true;
-            StringBuilder names = new StringBuilder();
-            for (String name : skippedCollections) {
-                names.append("\n").append(name);
-            }
-            showCancelableAlert(mRes.getString(R.string.warning_unknown_collection_types, names.toString()));
-        }
 
         // Record the actual number of collections before spacers are added
         mNumberOfCollections = mCollectionListEntries.size();
@@ -749,22 +768,6 @@ public class MainActivity extends BaseActivity {
         for (int i = 0; i < NUMBER_OF_COLLECTION_LIST_SPACERS; i++) {
             mCollectionListEntries.add(null);
         }
-    }
-
-    /**
-     * Reloads the collection list from the database and updates the list adapter. This method
-     * should only be called from the UI Thread
-     */
-    public void updateCollectionListFromDatabaseAndUpdateViewForUIThread() {
-
-        // Until the open task finishes there is nothing to read, and that task
-        // reloads the list itself when it's done
-        if (!mDbAdapter.isOpen()) {
-            return;
-        }
-
-        // Refresh mCollectionListEntries and mNumberOfCollections from the database
-        updateCollectionListFromDatabase();
 
         // Update the list view adapter
         if (mListAdapter != null) {
@@ -772,6 +775,24 @@ public class MainActivity extends BaseActivity {
             mListAdapter.numberOfCollections = mNumberOfCollections;
             mListAdapter.notifyDataSetChanged();
         }
+    }
+
+    /**
+     * Lets the user know once if any collections couldn't be loaded, instead of
+     * silently dropping them from the list
+     *
+     * @param skippedCollections names of the collections that couldn't be loaded
+     */
+    private void warnAboutSkippedCollections(ArrayList<String> skippedCollections) {
+        if (skippedCollections.isEmpty() || mShownUnknownTypeWarning) {
+            return;
+        }
+        mShownUnknownTypeWarning = true;
+        StringBuilder names = new StringBuilder();
+        for (String name : skippedCollections) {
+            names.append("\n").append(name);
+        }
+        showCancelableAlert(mRes.getString(R.string.warning_unknown_collection_types, names.toString()));
     }
 
     /**
@@ -967,7 +988,7 @@ public class MainActivity extends BaseActivity {
 
         for (int i = 0; i < reorderedList.size(); i++) {
             CollectionListInfo info = reorderedList.get(i);
-            try {
+            try (UiThreadDiskAccess ignored = new UiThreadDiskAccess()) {
                 mDbAdapter.updateDisplayOrder(info.getName(), i);
             } catch (SQLException e) {
                 showCancelableAlert(mRes.getString(R.string.error_reordering_databases));

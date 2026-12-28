@@ -101,6 +101,7 @@ public class CollectionPageAdvancedViewTests {
 
         // Verify advanced view is displayed
         UITestHelper.waitForDisplayed(withId(R.id.advanced_collection_page));
+        UITestHelper.assertBelowActionBar(withId(R.id.advanced_collection_page));
 
         // Verify "Save" button is visible (unlocked advanced mode shows "Save")
         onView(withText(R.string.lock_collection_adv)).check(matches(isDisplayed()));

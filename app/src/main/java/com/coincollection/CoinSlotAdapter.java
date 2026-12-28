@@ -40,7 +40,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
-import com.spencerpages.MainApplication;
 import com.spencerpages.R;
 
 import java.util.ArrayList;
@@ -106,7 +105,7 @@ class CoinSlotAdapter extends BaseAdapter {
         mRes = mCollectionPageContext.getResources();
         mGrades = mRes.getStringArray(R.array.coin_grades);
         mQuantities = mRes.getStringArray(R.array.coin_quantities);
-        SharedPreferences mainPreferences = mCollectionPageContext.getSharedPreferences(MainApplication.PREFS, Context.MODE_PRIVATE);
+        SharedPreferences mainPreferences = mCollectionPageContext.getMainPreferences();
         mDisplayIsLocked = mainPreferences.getBoolean(mTableName + CollectionPage.IS_LOCKED, false);
     }
 
