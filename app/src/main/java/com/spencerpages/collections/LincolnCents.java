@@ -21,8 +21,13 @@
 package com.spencerpages.collections;
 
 import static com.coincollection.CoinSlot.COIN_SLOT_NAME_MINT_WHERE_CLAUSE;
+import static com.coincollection.CoinSlot.COL_ADV_GRADE_INDEX;
+import static com.coincollection.CoinSlot.COL_ADV_NOTES;
+import static com.coincollection.CoinSlot.COL_ADV_QUANTITY_INDEX;
 import static com.coincollection.CoinSlot.COL_COIN_IDENTIFIER;
 import static com.coincollection.CoinSlot.COL_COIN_MINT;
+import static com.coincollection.CoinSlot.COL_CUSTOM_COIN;
+import static com.coincollection.CoinSlot.COL_IN_COLLECTION;
 import static com.coincollection.DatabaseHelper.runSqlDelete;
 import static com.coincollection.DatabaseHelper.runSqlUpdate;
 
@@ -151,7 +156,8 @@ public class LincolnCents extends CollectionInfo {
             }
 
             if (showMintMarks) {
-                if (showP) {
+                // The Philadelphia Mint struck no cents in 1922
+                if (showP && i != 1922) {
                     // The P was never on any Pennies, except for 2017, when it was added to
                     // mark the Philadelphia Mint's 225th anniversary
                     coinList.add(new CoinSlot(year, (i == P_MINT_MARK_YEAR) ? "P" : "", coinIndex++));
@@ -159,6 +165,10 @@ public class LincolnCents extends CollectionInfo {
                 if (showD) {
                     if (i != 1909 && i != 1910 && i != 1921 && i != 1923 && i != 1965 && i != 1966 && i != 1967) {
                         coinList.add(new CoinSlot(year, "D", coinIndex++));
+                    }
+                    if (i == 1922) {
+                        // A Denver cent struck without its mint mark, collected as a variety
+                        coinList.add(new CoinSlot(year, "No D", coinIndex++));
                     }
                 }
                 if (showS) {
@@ -227,6 +237,53 @@ public class LincolnCents extends CollectionInfo {
     private static int addPennyYear(SQLiteDatabase db, CollectionListInfo collectionListInfo, int year) {
         return DatabaseHelper.addFromYear(db, collectionListInfo, year - 1, year,
                 String.valueOf(year), getUpgradeMintVariants(collectionListInfo, year), -1);
+    }
+
+    /**
+     * Replaces the 1922 cent without a mint mark, which collections with mint marks listed as
+     * a Philadelphia coin, with the "No D" variety of the Denver cent. Custom coins are left
+     * alone, since their mint marks are user-entered.
+     *
+     * @param db                 database
+     * @param collectionListInfo the collection info
+     * @return total number of coins added minus coins removed
+     */
+    private static int replacePlain1922Cent(SQLiteDatabase db, CollectionListInfo collectionListInfo) {
+        if (!collectionListInfo.hasMintMarks()) {
+            // One coin per year, so the 1922 coin stands for any 1922 cent
+            return 0;
+        }
+
+        String tableName = collectionListInfo.getName();
+        String[] plain1922 = {"1922", ""};
+        String generatedCoinClause = COIN_SLOT_NAME_MINT_WHERE_CLAUSE + " AND " + COL_CUSTOM_COIN + "=0";
+        ContentValues values = new ContentValues();
+        values.put(COL_COIN_MINT, "No D");
+
+        if (collectionListInfo.hasDMintMarks()) {
+            if (!collectionListInfo.hasPMintMarks()) {
+                return DatabaseHelper.addCoinAfter(db, tableName, "1922", "D", "1922", "No D", -1);
+            }
+            // Relabel the coin so that it keeps its collected status and details. If it's
+            // missing, the user deleted it, so don't bring it back.
+            runSqlUpdate(db, tableName, values, generatedCoinClause, plain1922);
+            DatabaseHelper.putMintsInOrder(db, tableName, "1922", "D", "No D");
+            return 0;
+        }
+
+        // Without Denver coins the coin doesn't belong in the collection, so remove it if the
+        // user never filled it in
+        int removed = runSqlDelete(db, tableName, generatedCoinClause
+                + " AND IFNULL(" + COL_IN_COLLECTION + ",0)=0"
+                + " AND IFNULL(" + COL_ADV_GRADE_INDEX + ",0)=0"
+                + " AND IFNULL(" + COL_ADV_QUANTITY_INDEX + ",0)=0"
+                + " AND IFNULL(" + COL_ADV_NOTES + ",'')=''", plain1922);
+
+        // Otherwise keep it as a custom coin. Editing the collection's options drops any
+        // other coin that a new collection wouldn't have.
+        values.put(COL_CUSTOM_COIN, 1);
+        runSqlUpdate(db, tableName, values, generatedCoinClause, plain1922);
+        return -removed;
     }
 
     @Override
@@ -331,6 +388,10 @@ public class LincolnCents extends CollectionInfo {
         if (oldVersion <= 23) {
             // Add in new 2026 coins if applicable
             total += addPennyYear(db, collectionListInfo, 2026);
+        }
+
+        if (oldVersion <= 27) {
+            total += replacePlain1922Cent(db, collectionListInfo);
         }
 
         return total;
